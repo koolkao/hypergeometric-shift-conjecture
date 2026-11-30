@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this note, please cite it as below, together with Bartroff, Lorden and Wang (2023), who posed the conjecture."
+title: "Monotonizing shifts of optimal hypergeometric acceptance intervals never exceed one point: a proof of a conjecture of Bartroff, Lorden and Wang"
+authors:
+  - family-names: Kao
+    given-names: Ming-Chih
+    orcid: "https://orcid.org/0000-0001-7274-9430"
+type: software
+version: 1.0.0
+license: Apache-2.0
+repository-code: "https://github.com/koolkao/hypergeometric-shift-conjecture"
+keywords: [hypergeometric distribution, exact confidence intervals, acceptance intervals, total positivity, sampling without replacement, conjecture, exact computation]
+references:
+  - type: article
+    title: "Optimal and Fast Confidence Intervals for Hypergeometric Successes"
+    authors:
+      - {family-names: Bartroff, given-names: Jay}
+      - {family-names: Lorden, given-names: Gary}
+      - {family-names: Wang, given-names: Lijia}
+    journal: "The American Statistician"
+    volume: 77
+    issue: 2
+    start: 151
+    end: 159
+    year: 2023
+    doi: "10.1080/00031305.2022.2128421"

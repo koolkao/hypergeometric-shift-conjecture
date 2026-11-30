@@ -1,0 +1,34 @@
+{
+  "title": "Monotonizing shifts of optimal hypergeometric acceptance intervals never exceed one point: a proof of a conjecture of Bartroff, Lorden and Wang",
+  "upload_type": "software",
+  "version": "1.0.0",
+  "creators": [
+    {
+      "name": "Kao, Ming-Chih",
+      "orcid": "0000-0001-7274-9430"
+    }
+  ],
+  "description": "Bartroff, Lorden and Wang (Optimal and fast confidence intervals for hypergeometric successes, The American Statistician 77 (2023) 151-159, Section 7) build exact confidence intervals for the number M of special items in a finite population by inverting alpha max optimal acceptance intervals [a_M, b_M], after shifting them so that their endpoints are nondecreasing in M (their Theorem 3.1). They observed that the needed shifts seem never to exceed a single point and stated this as a conjecture. This note proves it: if M' < M, [a', b'] is a level-alpha probability-maximizing interval for M' and [a, b] is alpha max optimal for M, then a >= a' - 1, and symmetrically for the upper endpoints. Hence both shifts in Theorem 3.1 are 0 or 1, for every N, n and alpha in (0,1), for every collection of alpha max optimal intervals over consecutive M, and for every rule for breaking ties. The bound is attained (N = 22, n = 4). The proof is elementary: total positivity of the hypergeometric family, the authors' one-step difference formula for interval probabilities, and their exchange lemma. Contents: the proof (read by two independent machine referees, both CORRECT; no human referee yet; not formalized), an exhaustive exact-arithmetic search over all n and all alpha in C/GMP with an independent Python implementation, an exhaustive check of the key lemma for small N, and a comparison with the authors' R package hyperMCI. The intervals, the shifting construction and the conjecture are due to the cited authors. The mathematics, code and text were produced by Claude Code agents directed by the author, who is responsible for the work.",
+  "license": "Apache-2.0",
+  "keywords": [
+    "hypergeometric distribution",
+    "exact confidence intervals",
+    "acceptance intervals",
+    "total positivity",
+    "sampling without replacement",
+    "conjecture",
+    "exact computation"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "10.1080/00031305.2022.2128421",
+      "relation": "isSupplementTo",
+      "scheme": "doi"
+    },
+    {
+      "identifier": "arXiv:2109.05624",
+      "relation": "references",
+      "scheme": "arxiv"
+    }
+  ]
+}

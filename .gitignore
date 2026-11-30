@@ -1,0 +1,4 @@
+code/shift_search
+__pycache__/
+*.pid
+*.tmp
