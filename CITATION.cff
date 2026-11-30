@@ -7,6 +7,7 @@ authors:
     orcid: "https://orcid.org/0000-0001-7274-9430"
 type: software
 version: 1.0.0
+doi: 10.5281/zenodo.24688375
 license: Apache-2.0
 repository-code: "https://github.com/koolkao/hypergeometric-shift-conjecture"
 keywords: [hypergeometric distribution, exact confidence intervals, acceptance intervals, total positivity, sampling without replacement, conjecture, exact computation]
