@@ -1,0 +1,938 @@
+You are refereeing the STATEMENT FIDELITY of a Lean 4 + Mathlib formalization. The Lean files below compile with no sorry, and `#print axioms` reports only propext, Classical.choice, Quot.sound (output included). So do NOT re-check the proofs. Your only job: do the Lean DEFINITIONS and THEOREM STATEMENTS say what the mathematical note and the source paper say? Be adversarial. Check in particular:
+
+1. `W`, `pmf`, `prob`: is `pmf N n M x` exactly the hypergeometric pmf C(M,x) C(N-M,n-x)/C(N,n) for M <= N, x in [0,n], and 0 for x > n? Any trap from truncated natural-number subtraction, from Nat.choose conventions, from division by zero, or from the argument order?
+2. `IsLevel`, `IsAlphaOptimal`, `IsMaximizing`, `IsAlphaMaxOptimal` versus Definition 3.1 of the paper (quoted below) and the note: quantifiers, strict vs non-strict inequalities, the range of the competitor sets S*, cardinalities, [n] = Finset.range (n+1), intervals as Finset.Icc.
+3. `main_a`, `main_b`, `one_point_shift` versus Theorem 1 of the note: are the hypotheses the same or weaker (weaker hypotheses are fine; say so), are the roles of M' and M and of the primed/unprimed intervals the right way round, and is `a' ≤ a + 1` / `b' ≤ b + 1` in natural numbers equivalent to a >= a' - 1 / b' <= b + 1? Is any hypothesis vacuous or contradictory so that a theorem would be trivially true?
+4. `aBar`, `bLow`, `shifts_le_one`, `conjecture` versus eq. (3) of the paper's Theorem 3.1 and Corollary 2 of the note: are the max/min over the right index sets, and does the conclusion say both shifts are 0 or 1? Is the generalization from "consecutive integers" to an arbitrary finite subset of [N] harmless? Note truncated subtraction in `conjecture`.
+5. The auxiliary statements the task requires to be PROVED rather than assumed: Fact 1 / TP2 (`pmf_tp2`, `pmf_tp2_strict`), Fact 2 / eq. (27) (`prob_succ_sub`, `prob_succ_sub_zero`), Fact 3 (`exchange`), Fact 4 / Lemma B.5 (`lemma_B5`), Key Lemma (`key_lemma`). Do the statements match the note? Is anything used as an unproved hypothesis, `axiom`, or hidden in a definition?
+6. Anything else that would make the sentence "the main theorem and corollary of the note are formalized in Lean 4 (sorry-free; standard axioms)" misleading.
+
+Reply with a first line that is exactly one of: FAITHFUL / NOT FAITHFUL / ISSUES. Then list each discrepancy precisely (Lean name, what it says, what the note/paper says, whether it matters), and any minor remarks.
+
+===== SOURCE PAPER (Bartroff, Lorden, Wang 2023; text extracted from the PDF, so sub/superscripts are flattened; "aM" with the max is a-bar_M, "bM" with the min is b-underbar_M) =====
+
+    For the next definition we more generally consider acceptance sets (not
+necessarily intervals): A level-α acceptance set for H(M ) is any subset SM ⊆
+[n] such that
+                                PM (SM ) ≥ 1 − α.
+
+Definition 3.1. Fix n, N , and α ∈ (0, 1).
+  1. Given M ∈ [N ], a subset S ⊆ [n] is α optimal for M if PM (S) ≥ 1 − α
+     and PM (S ∗ ) < 1 − α whenever S ∗ ⊆ [n] with |S ∗ | < |S|. A collection
+     {SM : M ∈ M}, M ⊆ [N ], is α optimal (for M) if, for all M ∈ M,
+     SM is α optimal for M .
+  2. Given M ∈ [N ], a subset S ⊆ [n] is PM -maximizing if all elements of
+     S have positive PM -probability and PM (S) ≥ PM (S ∗ ) whenever |S ∗ | =
+     |S|. A collection {SM : M ∈ M}, M ⊆ [N ], is PM -maximizing if,
+     for all M ∈ M, SM is PM -maximizing.
+  3. A collection {SM : M ∈ M}, M ⊆ [N ], is α max optimal (for M) if
+     it is α optimal and PM -maximizing.
+[...]
+    Our main result concerning α max optimal acceptance intervals, stated
+in the next theorem, is that they can always be modified in order to make
+both sequences of endpoints nondecreasing in M while still being α optimal.
+
+Theorem 3.1. Fix n, N , α ∈ (0, 1). Let M ⊆ [N ] be an arbitrary set
+of consecutive integers, and {[aM , bM ] : M ∈ M} a set of α max optimal
+acceptance intervals. For M ∈ M define
+
+                  aM = max
+                        0
+                           aM 0       and    bM = min
+                                                  0
+                                                      bM 0 .            (3)
+                       M ≤M                       M ≥M
+
+Finally, define
+
+  Ma = {M ∈ M : aM < aM }           and     Mb = {M ∈ M : bM > bM }.    (4)
+
+Then the following hold.
+  1. The sets Ma and Mb are disjoint.
+  2. The adjusted intervals
+                      
+                      [aM , bM + (aM − aM )],
+                                                   M ∈ Ma
+          adj adj
+        [aM , bM ] := [aM − (bM − bM ), bM ],       M ∈ Mb              (5)
+                      
+                        [aM , bM ],                 all other M ∈ M,
+                      
+
+     are α optimal and have nondecreasing endpoint sequences.
+
+   The proof of the theorem and auxiliary results are given in Appendix B.
+
+===== THE NOTE (Sections 1-3) =====
+
+## 1. Setting
+
+Fix integers N ≥ 1 and 1 ≤ n ≤ N. For M ∈ [N] := {0, 1, …, N} and every integer x put
+
+    w_M(x) = C(M, x) · C(N − M, n − x),        P_M(x) = w_M(x) / C(N, n),
+
+with the convention C(m, j) = 0 unless 0 ≤ j ≤ m. So P_M is the probability mass function of X ~ Hyper(M, n, N):
+the number of special items in a simple random sample of size n from a population of N items of which M are special.
+P_M(x) > 0 exactly when max(0, M + n − N) ≤ x ≤ min(n, M). For a set S of integers, P_M(S) = Σ_{x ∈ S} P_M(x).
+Intervals [c, d] are sets of consecutive integers {c, …, d}.
+
+Definitions (Bartroff–Lorden–Wang, Definition 3.1). Fix α ∈ (0, 1) and M ∈ [N]. A set S ⊆ [n] is
+
+- **level-α** for M if P_M(S) ≥ 1 − α;
+- **α optimal** for M if P_M(S) ≥ 1 − α and P_M(S*) < 1 − α for every S* ⊆ [n] with |S*| < |S|;
+- **P_M-maximizing** if every element of S has positive P_M-probability and P_M(S) ≥ P_M(S*) for every S* ⊆ [n]
+  with |S*| = |S|;
+- **α max optimal** for M if it is α optimal for M and P_M-maximizing.
+
+A collection {[a_M, b_M] : M ∈ 𝓜}, with 𝓜 ⊆ [N] a set of consecutive integers, is α max optimal if each
+[a_M, b_M] is an α max optimal interval for M. Theorem 3.1 of Bartroff–Lorden–Wang makes the endpoints of such a
+collection nondecreasing in M by setting
+
+    ā_M = max_{M' ∈ 𝓜, M' ≤ M} a_{M'},        b̲_M = min_{M' ∈ 𝓜, M' ≥ M} b_{M'},
+
+and shifting [a_M, b_M] up by ā_M − a_M when this is positive, or down by b_M − b̲_M when this is positive (they
+prove that the two cannot both be positive). These two numbers are **the shifts**. The conjecture is that the shifts
+never exceed one.
+
+## 2. Result
+
+**Theorem 1.** Let N ≥ 1, 1 ≤ n ≤ N, α ∈ (0, 1) and 0 ≤ M' < M ≤ N.
+
+(a) If [a', b'] is a level-α, P_{M'}-maximizing interval for M', and [a, b] is an α max optimal interval for M, then
+    a ≥ a' − 1.
+
+(b) If [a', b'] is an α max optimal interval for M', and [a, b] is a level-α, P_M-maximizing interval for M, then
+    b' ≤ b + 1.
+
+**Corollary 2 (the conjecture).** For all integers N ≥ 1 and 1 ≤ n ≤ N, every α ∈ (0, 1), every set 𝓜 ⊆ [N] of
+consecutive integers and every α max optimal collection {[a_M, b_M] : M ∈ 𝓜},
+
+    0 ≤ ā_M − a_M ≤ 1    and    0 ≤ b_M − b̲_M ≤ 1    for all M ∈ 𝓜.
+
+In particular this holds for the intervals produced by Algorithm 1 of Bartroff–Lorden–Wang on 𝓜 = [⌊N/2⌋] (their
+use of Theorem 3.1; these are α max optimal by their Lemma 4.1), for the reflected collection on [N] (α max optimal
+by their Lemma B.3), and for any other rule for breaking ties between equally probable points.
+
+*Proof of Corollary 2 from Theorem 1.* Both shifts are ≥ 0 because M itself is among the indices over which the
+maximum and the minimum are taken. An α max optimal interval is level-α and maximizing. If ā_M = a_{M'} with
+M' ≤ M, then either M' = M and the shift is 0, or M' < M and part (a) gives a_M ≥ a_{M'} − 1. If b̲_M = b_{M''}
+with M'' ≥ M, then either M'' = M and the shift is 0, or M'' > M and part (b) applied to the pair M < M'' gives
+b_M ≤ b_{M''} + 1. ∎
+
+The bound is attained: for N = 22, n = 4 and any α with 783/1463 ≤ α < 113/209 (about 0.535 to 0.541),
+w_5 = (2380, 3400, 1360, 170, 5) and w_6 = (1820, 3360, 1800, 320, 15) out of C(22, 4) = 7315, so that the unique
+α max optimal intervals are [1, 1] for M = 5 (3400/7315 ≥ 1 − α) and [0, 1] for M = 6 (3360/7315 < 1 − α, and
+1820 > 1800), a shift of exactly one.
+
+## 3. Proof of Theorem 1
+
+**Fact 1 (total positivity).** For M₁ < M₂ in [N] and integers x₁ < x₂,
+
+    P_{M₁}(x₂) · P_{M₂}(x₁) ≤ P_{M₁}(x₁) · P_{M₂}(x₂),
+
+and the inequality is strict when all four probabilities are positive.
+
+*Proof.* First, for integers 0 ≤ A₁ < A₂ and y₁ < y₂: C(A₁, y₂) C(A₂, y₁) ≤ C(A₁, y₁) C(A₂, y₂), strictly if all
+four are positive. Indeed, if the left side is not 0 then 0 ≤ y₁ < y₂ ≤ A₁ < A₂, all four coefficients are positive,
+and C(A₂, y)/C(A₁, y) = ∏_{j = A₁+1}^{A₂} j/(j − y) is strictly increasing in y on 0 ≤ y ≤ A₁.
+Apply this with (A₁, A₂, y₁, y₂) = (M₁, M₂, x₁, x₂), and with (A₁, A₂, y₁, y₂) = (N − M₂, N − M₁, n − x₂, n − x₁),
+which reads C(N − M₂, n − x₁) C(N − M₁, n − x₂) ≤ C(N − M₂, n − x₂) C(N − M₁, n − x₁). Multiplying the two
+inequalities (all terms are ≥ 0) gives w_{M₁}(x₂) w_{M₂}(x₁) ≤ w_{M₁}(x₁) w_{M₂}(x₂). If all four w's are positive
+then all eight binomial coefficients are positive and both inequalities are strict. ∎
+
+**Fact 2 (one-step difference; eq. (27) of Bartroff–Lorden–Wang).** For 0 ≤ M < N and integers 0 ≤ c ≤ d ≤ n,
+
+    (N − M) · [P_{M+1}([c, d]) − P_M([c, d])] = (n − c + 1) · P_M(c − 1) − (n − d) · P_M(d).
+
+*Proof.* By Pascal's rule C(M + 1, x) = C(M, x) + C(M, x − 1), and
+C(N − M − 1, n − x) = C(N − M, n − x) (N − M − n + x)/(N − M) = C(N − M, n − x + 1) (n − x + 1)/(N − M). Hence
+
+    (N − M) w_{M+1}(x) = (N − M − n + x) w_M(x) + (n − x + 1) w_M(x − 1),
+
+that is, (N − M)[w_{M+1}(x) − w_M(x)] = (n − x + 1) w_M(x − 1) − (n − x) w_M(x). Summing over x = c, …, d
+telescopes. ∎
+
+**Fact 3 (exchange; Lemma B.4 of Bartroff–Lorden–Wang).** If S is P_M-maximizing, x ∈ S and y ∈ [n] \ S, then
+P_M(x) ≥ P_M(y) and P_M(x) > 0.
+
+*Proof.* P_M(x) > 0 by definition. If P_M(y) > P_M(x), then (S \ {x}) ∪ {y} has the same size as S and larger
+probability. ∎
+
+**Fact 4 (Lemma B.5 of Bartroff–Lorden–Wang).** Let M' < M in [N], let [a', b'] be a nonempty P_{M'}-maximizing interval
+and [a, b] a nonempty P_M-maximizing interval. If a < a' then b ≥ b'.
+
+*Proof.* Suppose a < a' and b < b'. Then a ∈ [a, b] \ [a', b'] and b' ∈ [a', b'] \ [a, b], with a < b'. By Fact 3,
+P_M(a) ≥ P_M(b'), P_M(a) > 0, P_{M'}(b') ≥ P_{M'}(a) and P_{M'}(b') > 0. Fact 1 with (M₁, M₂, x₁, x₂) = (M', M, a, b')
+gives P_{M'}(b') P_M(a) ≤ P_{M'}(a) P_M(b'). The left side is positive, so all four probabilities are positive and
+the inequality is strict: P_{M'}(b') P_M(a) < P_{M'}(a) P_M(b') ≤ P_{M'}(b') P_M(a), a contradiction. ∎
+
+**Key Lemma.** Let 0 ≤ M' < M ≤ N and let 0 ≤ u ≤ v ≤ n be integers with P_M(u) > 0 and P_M(u) ≥ P_M(v + 1)
+(note P_M(n + 1) = 0). Then
+
+    P_M([u, v]) ≥ P_{M'}([u + 1, v + 1]).
+
+*Proof.* Put c = u + 1 and d = min(v + 1, n). Since P_{M'}(n + 1) = 0, the right side equals P_{M'}([c, d]) (an empty
+sum, hence 0, if c > d; then there is nothing to prove). Assume c ≤ d. We show that M'' ↦ P_{M''}([c, d]) is
+nondecreasing on M' ≤ M'' ≤ M. Let M' ≤ M'' < M.
+
+- If v + 1 ≤ n, so d = v + 1 > u: Fact 1 with (M₁, M₂, x₁, x₂) = (M'', M, u, d) and the hypothesis give
+  P_{M''}(d) P_M(u) ≤ P_{M''}(u) P_M(d) ≤ P_{M''}(u) P_M(u); dividing by P_M(u) > 0, P_{M''}(d) ≤ P_{M''}(u).
+  By Fact 2, since n − d ≥ 0,
+
+      (N − M'') [P_{M''+1}([c, d]) − P_{M''}([c, d])] = (n − u) P_{M''}(u) − (n − d) P_{M''}(d)
+                                                     ≥ (d − u) P_{M''}(u) ≥ 0.
+
+- If v = n, so d = n: by Fact 2 the difference is (n − u) P_{M''}(u)/(N − M'') ≥ 0.
+
+Hence P_M([c, d]) ≥ P_{M'}([c, d]). Finally P_M([u, v]) − P_M([u + 1, v + 1]) = P_M(u) − P_M(v + 1) ≥ 0, and
+P_M([u + 1, v + 1]) = P_M([c, d]). Therefore P_M([u, v]) ≥ P_M([c, d]) ≥ P_{M'}([c, d]) = P_{M'}([u + 1, v + 1]). ∎
+
+**Proof of Theorem 1(a).** Both intervals have probability at least 1 − α > 0, so they are nonempty. Suppose, for
+contradiction, that a ≤ a' − 2. By Fact 4, b ≥ b'. Put u = a + 1 and v = b.
+Then u ≤ a' − 1 < a' ≤ b' ≤ b = v, so 0 ≤ u ≤ v ≤ n and u ∈ [a, b]. Since [a, b] is P_M-maximizing, P_M(u) > 0,
+and P_M(u) ≥ P_M(v + 1): if v + 1 ≤ n this is Fact 3 (as v + 1 ∉ [a, b]), and if v = n then P_M(v + 1) = 0.
+The Key Lemma gives
+
+    P_M([a + 1, b]) ≥ P_{M'}([a + 2, b + 1]) ≥ P_{M'}([a', b']) ≥ 1 − α,
+
+where the middle inequality holds because a + 2 ≤ a' and b' ≤ b + 1, so [a', b'] ⊆ [a + 2, b + 1].
+But [a + 1, b] ⊆ [n] has fewer points than [a, b], which contradicts the α optimality of [a, b] for M. ∎
+
+**Proof of Theorem 1(b).** Reflection. Since w_M(x) = w_{N−M}(n − x), we have P_M(S) = P_{N−M}(n − S) for
+S ⊆ [n], where n − S = {n − s : s ∈ S}; the map S ↦ n − S preserves cardinality, so S is level-α, α optimal or
+P_M-maximizing for M if and only if n − S is so for N − M. Under the hypotheses of (b), [n − b, n − a] is a level-α,
+P_{N−M}-maximizing interval for N − M, and [n − b', n − a'] is α max optimal for N − M', with N − M < N − M'.
+Part (a) applied to this pair gives n − b' ≥ (n − b) − 1, that is, b' ≤ b + 1. ∎
+
+
+
+===== LEAN: HypergeomShift/Basic.lean =====
+
+/-
+The Bartroff–Lorden–Wang one-point shift conjecture: definitions and basic facts.
+
+Source: J. Bartroff, G. Lorden, L. Wang, "Optimal and fast confidence intervals for hypergeometric
+successes", The American Statistician 77(2) (2023) 151–159, arXiv:2109.05624; and NOTE.md of this
+repository (Sections 1–3).
+
+This file: the hypergeometric probability mass function, the acceptance-set definitions
+(Definition 3.1 of the paper), total positivity (Fact 1 of NOTE.md) and the one-step difference
+identity (Fact 2; eq. (27) of the paper).
+-/
+import Mathlib
+
+namespace HypergeomShift
+
+open Finset
+
+/-! ## 1. The hypergeometric distribution -/
+
+/-- The integer weight `w_M(x) = C(M, x) · C(N − M, n − x)`, with value `0` when `x > n`.
+(`Nat.choose m j` is `0` for `j > m`, which is the convention of NOTE.md; the guard `x ≤ n` is needed
+only because subtraction of natural numbers is truncated.) The intended range is `M ≤ N`. -/
+def W (N n M x : ℕ) : ℕ :=
+  if x ≤ n then M.choose x * (N - M).choose (n - x) else 0
+
+/-- The hypergeometric probability mass function
+`P_M(x) = C(M, x) · C(N − M, n − x) / C(N, n)`: the probability of `x` special items in a simple
+random sample of size `n` from a population of `N` items of which `M` are special. -/
+noncomputable def pmf (N n M x : ℕ) : ℝ :=
+  (W N n M x : ℝ) / (N.choose n : ℝ)
+
+/-- `P_M(S) = Σ_{x ∈ S} P_M(x)`. -/
+noncomputable def prob (N n M : ℕ) (S : Finset ℕ) : ℝ :=
+  ∑ x ∈ S, pmf N n M x
+
+/-! ## 2. Acceptance sets (Bartroff–Lorden–Wang, Definition 3.1)
+
+`[n] = {0, …, n}` is `Finset.range (n + 1)`; the interval `[a, b]` is `Finset.Icc a b`. -/
+
+/-- `S ⊆ [n]` is a level-`α` acceptance set for `M`: `P_M(S) ≥ 1 − α`. -/
+def IsLevel (N n : ℕ) (α : ℝ) (M : ℕ) (S : Finset ℕ) : Prop :=
+  S ⊆ range (n + 1) ∧ 1 - α ≤ prob N n M S
+
+/-- `S ⊆ [n]` is `α` optimal for `M`: `P_M(S) ≥ 1 − α`, and `P_M(S*) < 1 − α` for every
+`S* ⊆ [n]` with fewer elements than `S`. -/
+def IsAlphaOptimal (N n : ℕ) (α : ℝ) (M : ℕ) (S : Finset ℕ) : Prop :=
+  S ⊆ range (n + 1) ∧ 1 - α ≤ prob N n M S ∧
+    ∀ T : Finset ℕ, T ⊆ range (n + 1) → T.card < S.card → prob N n M T < 1 - α
+
+/-- `S ⊆ [n]` is `P_M`-maximizing: every element of `S` has positive `P_M`-probability, and
+`P_M(S) ≥ P_M(S*)` for every `S* ⊆ [n]` with as many elements as `S`. -/
+def IsMaximizing (N n M : ℕ) (S : Finset ℕ) : Prop :=
+  S ⊆ range (n + 1) ∧ (∀ x ∈ S, 0 < pmf N n M x) ∧
+    ∀ T : Finset ℕ, T ⊆ range (n + 1) → T.card = S.card → prob N n M T ≤ prob N n M S
+
+/-- `S` is `α` max optimal for `M`: `α` optimal and `P_M`-maximizing. -/
+def IsAlphaMaxOptimal (N n : ℕ) (α : ℝ) (M : ℕ) (S : Finset ℕ) : Prop :=
+  IsAlphaOptimal N n α M S ∧ IsMaximizing N n M S
+
+/-! ## 3. Sanity lemmas: `pmf` is the hypergeometric distribution -/
+
+variable {N n M M' M₁ M₂ x y x₁ x₂ u v d : ℕ}
+
+lemma pmf_nonneg : 0 ≤ pmf N n M x := by
+  unfold pmf; positivity
+
+lemma prob_nonneg {S : Finset ℕ} : 0 ≤ prob N n M S :=
+  sum_nonneg fun _ _ => pmf_nonneg
+
+lemma pmf_eq_zero_of_gt (hx : n < x) : pmf N n M x = 0 := by
+  simp [pmf, W, Nat.not_le.2 hx]
+
+/-- The support: `P_M(x) > 0` exactly when `max(0, M + n − N) ≤ x ≤ min(n, M)`. -/
+lemma pmf_pos_iff (hnN : n ≤ N) (hM : M ≤ N) :
+    0 < pmf N n M x ↔ M + n ≤ N + x ∧ x ≤ n ∧ x ≤ M := by
+  have hC : (0 : ℝ) < (N.choose n : ℝ) := by exact_mod_cast Nat.choose_pos hnN
+  constructor
+  · intro h
+    have hW : 0 < W N n M x := by
+      by_contra h0
+      have h00 : W N n M x = 0 := by omega
+      simp [pmf, h00] at h
+    by_cases hx : x ≤ n
+    · simp only [W, hx, ite_true] at hW
+      have h1 : x ≤ M := by
+        by_contra hh
+        rw [Nat.choose_eq_zero_of_lt (by omega)] at hW
+        simp at hW
+      have h2 : n - x ≤ N - M := by
+        by_contra hh
+        rw [Nat.choose_eq_zero_of_lt (by omega : N - M < n - x)] at hW
+        simp at hW
+      omega
+    · simp [W, hx] at hW
+  · rintro ⟨h1, h2, h3⟩
+    have hW : 0 < W N n M x := by
+      simp only [W, h2, ite_true]
+      exact Nat.mul_pos (Nat.choose_pos h3) (Nat.choose_pos (by omega))
+    exact div_pos (by exact_mod_cast hW) hC
+
+/-- Vandermonde: the weights sum to `C(N, n)`. -/
+lemma W_sum (hM : M ≤ N) : ∑ x ∈ range (n + 1), W N n M x = N.choose n := by
+  have h := Nat.add_choose_eq M (N - M) n
+  rw [Nat.add_sub_cancel' hM, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk] at h
+  rw [h]
+  refine sum_congr rfl fun x hx => ?_
+  have hx' : x ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hx)
+  simp [W, hx']
+
+/-- `P_M` is a probability distribution on `[n]`. -/
+theorem prob_univ (hnN : n ≤ N) (hM : M ≤ N) : prob N n M (range (n + 1)) = 1 := by
+  have hC : (N.choose n : ℝ) ≠ 0 := by exact_mod_cast (Nat.choose_pos hnN).ne'
+  unfold prob pmf
+  rw [← sum_div, ← Nat.cast_sum, W_sum hM, div_self hC]
+
+/-! ## 4. Interval sums -/
+
+lemma prob_Icc_left (h : u ≤ v) :
+    prob N n M (Icc u v) = pmf N n M u + prob N n M (Icc (u + 1) v) := by
+  have e : Icc u v = insert u (Icc (u + 1) v) := by
+    ext z; simp only [mem_Icc, mem_insert]; omega
+  rw [prob, e, sum_insert (by simp)]
+  rfl
+
+lemma prob_Icc_right (h : u ≤ v + 1) :
+    prob N n M (Icc u (v + 1)) = prob N n M (Icc u v) + pmf N n M (v + 1) := by
+  have e : Icc u (v + 1) = insert (v + 1) (Icc u v) := by
+    ext z; simp only [mem_Icc, mem_insert]; omega
+  rw [prob, e, sum_insert (by simp), add_comm]
+  rfl
+
+/-! ## 5. Fact 1: total positivity (TP2 / monotone likelihood ratio) -/
+
+/-- One step in `y` for binomial coefficients. -/
+lemma choose_step_strict {A₁ A₂ : ℕ} (hA : A₁ < A₂) (hy : y + 1 ≤ A₁) :
+    A₁.choose (y + 1) * A₂.choose y < A₁.choose y * A₂.choose (y + 1) := by
+  have h1 : A₁.choose (y + 1) * (y + 1) = A₁.choose y * (A₁ - y) := Nat.choose_succ_right_eq A₁ y
+  have h2 : A₂.choose (y + 1) * (y + 1) = A₂.choose y * (A₂ - y) := Nat.choose_succ_right_eq A₂ y
+  have p1 : 0 < A₁.choose y := Nat.choose_pos (by omega)
+  have p2 : 0 < A₂.choose y := Nat.choose_pos (by omega)
+  have hlt : A₁ - y < A₂ - y := by omega
+  apply Nat.lt_of_mul_lt_mul_right (a := y + 1)
+  calc A₁.choose (y + 1) * A₂.choose y * (y + 1)
+      = (A₁.choose (y + 1) * (y + 1)) * A₂.choose y := by ring
+    _ = (A₁.choose y * A₂.choose y) * (A₁ - y) := by rw [h1]; ring
+    _ < (A₁.choose y * A₂.choose y) * (A₂ - y) :=
+        mul_lt_mul_of_pos_left hlt (Nat.mul_pos p1 p2)
+    _ = A₁.choose y * (A₂.choose (y + 1) * (y + 1)) := by rw [h2]; ring
+    _ = A₁.choose y * A₂.choose (y + 1) * (y + 1) := by ring
+
+/-- Binomial coefficients are strictly totally positive of order 2 on their support:
+for `A₁ < A₂` and `y₁ < y₂ ≤ A₁`, `C(A₁, y₂) C(A₂, y₁) < C(A₁, y₁) C(A₂, y₂)`. -/
+lemma choose_tp2_strict {A₁ A₂ y₁ : ℕ} (hA : A₁ < A₂) :
+    ∀ y₂, y₁ + 1 ≤ y₂ → y₂ ≤ A₁ →
+      A₁.choose y₂ * A₂.choose y₁ < A₁.choose y₁ * A₂.choose y₂ := by
+  intro y₂ hy
+  induction y₂, hy using Nat.le_induction with
+  | base => intro h2; exact choose_step_strict hA h2
+  | succ k hk ih =>
+    intro h2
+    have ih' := ih (by omega)
+    have st := choose_step_strict (y := k) hA h2
+    have g1 : 0 < A₂.choose y₁ := Nat.choose_pos (by omega)
+    have g2 : 0 < A₂.choose (k + 1) := Nat.choose_pos (by omega)
+    have gk : 0 < A₂.choose k := Nat.choose_pos (by omega)
+    apply Nat.lt_of_mul_lt_mul_right (a := A₂.choose k)
+    calc A₁.choose (k + 1) * A₂.choose y₁ * A₂.choose k
+        = (A₁.choose (k + 1) * A₂.choose k) * A₂.choose y₁ := by ring
+      _ < (A₁.choose k * A₂.choose (k + 1)) * A₂.choose y₁ := mul_lt_mul_of_pos_right st g1
+      _ = (A₁.choose k * A₂.choose y₁) * A₂.choose (k + 1) := by ring
+      _ < (A₁.choose y₁ * A₂.choose k) * A₂.choose (k + 1) := mul_lt_mul_of_pos_right ih' g2
+      _ = A₁.choose y₁ * A₂.choose (k + 1) * A₂.choose k := by ring
+
+/-- Binomial coefficients are totally positive of order 2:
+for `A₁ ≤ A₂` and `y₁ ≤ y₂`, `C(A₁, y₂) C(A₂, y₁) ≤ C(A₁, y₁) C(A₂, y₂)`. -/
+lemma choose_tp2 {A₁ A₂ y₁ y₂ : ℕ} (hA : A₁ ≤ A₂) (hy : y₁ ≤ y₂) :
+    A₁.choose y₂ * A₂.choose y₁ ≤ A₁.choose y₁ * A₂.choose y₂ := by
+  rcases hA.eq_or_lt with rfl | hA
+  · exact Nat.le_of_eq (Nat.mul_comm _ _)
+  rcases hy.eq_or_lt with rfl | hy
+  · exact le_rfl
+  by_cases h2 : y₂ ≤ A₁
+  · exact (choose_tp2_strict hA y₂ hy h2).le
+  · rw [Nat.choose_eq_zero_of_lt (by omega)]; simp
+
+/-- **Fact 1** for the integer weights: for `M₁ < M₂ ≤ N` and `x₁ < x₂`,
+`w_{M₁}(x₂) w_{M₂}(x₁) ≤ w_{M₁}(x₁) w_{M₂}(x₂)`, strictly when the left side is positive. -/
+lemma W_tp2 (hM : M₁ < M₂) (hMN : M₂ ≤ N) (hx : x₁ < x₂) :
+    W N n M₁ x₂ * W N n M₂ x₁ ≤ W N n M₁ x₁ * W N n M₂ x₂ ∧
+    (0 < W N n M₁ x₂ * W N n M₂ x₁ →
+      W N n M₁ x₂ * W N n M₂ x₁ < W N n M₁ x₁ * W N n M₂ x₂) := by
+  by_cases hx2 : x₂ ≤ n
+  · have hx1 : x₁ ≤ n := by omega
+    simp only [W, hx1, hx2, ite_true]
+    have I1 := choose_tp2 (A₁ := M₁) (A₂ := M₂) hM.le hx.le
+    have I2 := choose_tp2 (A₁ := N - M₂) (A₂ := N - M₁) (y₁ := n - x₂) (y₂ := n - x₁)
+      (by omega) (by omega)
+    refine ⟨?_, fun hpos => ?_⟩
+    · calc M₁.choose x₂ * (N - M₁).choose (n - x₂) * (M₂.choose x₁ * (N - M₂).choose (n - x₁))
+          = (M₁.choose x₂ * M₂.choose x₁) *
+              ((N - M₂).choose (n - x₁) * (N - M₁).choose (n - x₂)) := by ring
+        _ ≤ (M₁.choose x₁ * M₂.choose x₂) *
+              ((N - M₂).choose (n - x₂) * (N - M₁).choose (n - x₁)) := Nat.mul_le_mul I1 I2
+        _ = M₁.choose x₁ * (N - M₁).choose (n - x₁) *
+              (M₂.choose x₂ * (N - M₂).choose (n - x₂)) := by ring
+    · have hx2M : x₂ ≤ M₁ := by
+        by_contra h
+        rw [Nat.choose_eq_zero_of_lt (by omega : M₁ < x₂)] at hpos
+        simp at hpos
+      have I1s := choose_tp2_strict hM x₂ hx hx2M
+      have hc : 0 < (N - M₂).choose (n - x₁) * (N - M₁).choose (n - x₂) := by
+        rw [Nat.pos_iff_ne_zero] at hpos ⊢
+        simp only [ne_eq, mul_eq_zero, not_or] at hpos ⊢
+        tauto
+      calc M₁.choose x₂ * (N - M₁).choose (n - x₂) * (M₂.choose x₁ * (N - M₂).choose (n - x₁))
+          = (M₁.choose x₂ * M₂.choose x₁) *
+              ((N - M₂).choose (n - x₁) * (N - M₁).choose (n - x₂)) := by ring
+        _ < (M₁.choose x₁ * M₂.choose x₂) *
+              ((N - M₂).choose (n - x₁) * (N - M₁).choose (n - x₂)) :=
+            mul_lt_mul_of_pos_right I1s hc
+        _ ≤ (M₁.choose x₁ * M₂.choose x₂) *
+              ((N - M₂).choose (n - x₂) * (N - M₁).choose (n - x₁)) := Nat.mul_le_mul le_rfl I2
+        _ = M₁.choose x₁ * (N - M₁).choose (n - x₁) *
+              (M₂.choose x₂ * (N - M₂).choose (n - x₂)) := by ring
+  · have h0 : W N n M₁ x₂ = 0 := by simp [W, hx2]
+    simp [h0]
+
+/-- **Fact 1 (total positivity).** For `M₁ < M₂ ≤ N` and `x₁ < x₂`,
+`P_{M₁}(x₂) P_{M₂}(x₁) ≤ P_{M₁}(x₁) P_{M₂}(x₂)`. -/
+theorem pmf_tp2 (hM : M₁ < M₂) (hMN : M₂ ≤ N) (hx : x₁ < x₂) :
+    pmf N n M₁ x₂ * pmf N n M₂ x₁ ≤ pmf N n M₁ x₁ * pmf N n M₂ x₂ := by
+  have key : ∀ A a B b, pmf N n A a * pmf N n B b
+      = ((W N n A a * W N n B b : ℕ) : ℝ) * ((N.choose n : ℝ)⁻¹) ^ 2 := by
+    intro A a B b; simp only [pmf]; push_cast; ring
+  rw [key, key]
+  exact mul_le_mul_of_nonneg_right (by exact_mod_cast (W_tp2 hM hMN hx).1) (sq_nonneg _)
+
+/-- **Fact 1, strict part.** The inequality is strict when the left side is positive (which
+forces all four probabilities to be positive). -/
+theorem pmf_tp2_strict (hM : M₁ < M₂) (hMN : M₂ ≤ N) (hx : x₁ < x₂)
+    (hpos : 0 < pmf N n M₁ x₂ * pmf N n M₂ x₁) :
+    pmf N n M₁ x₂ * pmf N n M₂ x₁ < pmf N n M₁ x₁ * pmf N n M₂ x₂ := by
+  have key : ∀ A a B b, pmf N n A a * pmf N n B b
+      = ((W N n A a * W N n B b : ℕ) : ℝ) * ((N.choose n : ℝ)⁻¹) ^ 2 := by
+    intro A a B b; simp only [pmf]; push_cast; ring
+  rw [key] at hpos
+  rw [key, key]
+  have hk : (0 : ℝ) < ((N.choose n : ℝ)⁻¹) ^ 2 := by
+    rcases (sq_nonneg ((N.choose n : ℝ)⁻¹)).eq_or_lt with h | h
+    · rw [← h] at hpos; simp at hpos
+    · exact h
+  have hW : 0 < W N n M₁ x₂ * W N n M₂ x₁ :=
+    Nat.pos_of_ne_zero fun h => by rw [h] at hpos; simp at hpos
+  exact mul_lt_mul_of_pos_right (by exact_mod_cast (W_tp2 hM hMN hx).2 hW) hk
+
+/-! ## 6. Fact 2: the one-step difference (eq. (27) of Bartroff–Lorden–Wang) -/
+
+lemma choose_aux (K j : ℕ) :
+    (K + 1) * K.choose j + j * (K + 1).choose j = (K + 1) * (K + 1).choose j := by
+  by_cases hj : j ≤ K + 1
+  · have h := Nat.choose_mul_succ_eq K j
+    calc (K + 1) * K.choose j + j * (K + 1).choose j
+        = K.choose j * (K + 1) + j * (K + 1).choose j := by ring
+      _ = (K + 1).choose j * (K + 1 - j) + j * (K + 1).choose j := by rw [h]
+      _ = (K + 1).choose j * ((K + 1 - j) + j) := by ring
+      _ = (K + 1) * (K + 1).choose j := by rw [Nat.sub_add_cancel hj]; ring
+  · rw [Nat.choose_eq_zero_of_lt (by omega : K < j), Nat.choose_eq_zero_of_lt (by omega : K + 1 < j)]
+    simp
+
+/-- Pointwise recursion in `M`, for `x = y + 1 ≥ 1`:
+`(N − M) w_{M+1}(x) + (n − x) w_M(x) = (N − M) w_M(x) + (n − x + 1) w_M(x − 1)`. -/
+lemma W_succ_step (hM : M < N) (hy : y + 1 ≤ n) :
+    (N - M) * W N n (M + 1) (y + 1) + (n - (y + 1)) * W N n M (y + 1)
+      = (N - M) * W N n M (y + 1) + (n - y) * W N n M y := by
+  obtain ⟨K, rfl⟩ : ∃ K, N = M + 1 + K := ⟨N - M - 1, by omega⟩
+  obtain ⟨j, rfl⟩ : ∃ j, n = y + 1 + j := ⟨n - y - 1, by omega⟩
+  have e1 : M + 1 + K - M = K + 1 := by omega
+  have e2 : M + 1 + K - (M + 1) = K := by omega
+  have e3 : y + 1 + j - (y + 1) = j := by omega
+  have e4 : y + 1 + j - y = j + 1 := by omega
+  simp only [W, hy, (show y ≤ y + 1 + j by omega), ite_true, e1, e2, e3, e4]
+  have a1 : (K + 1) * K.choose j = (K + 1).choose (j + 1) * (j + 1) := Nat.add_one_mul_choose_eq K j
+  have a2 := choose_aux K j
+  rw [Nat.choose_succ_succ M y]
+  calc (K + 1) * ((M.choose y + M.choose (y + 1)) * K.choose j)
+        + j * (M.choose (y + 1) * (K + 1).choose j)
+      = M.choose y * ((K + 1) * K.choose j)
+        + M.choose (y + 1) * ((K + 1) * K.choose j + j * (K + 1).choose j) := by ring
+    _ = M.choose y * ((K + 1).choose (j + 1) * (j + 1))
+        + M.choose (y + 1) * ((K + 1) * (K + 1).choose j) := by rw [a2, a1]
+    _ = (K + 1) * (M.choose (y + 1) * (K + 1).choose j)
+        + (j + 1) * (M.choose y * (K + 1).choose (j + 1)) := by ring
+
+/-- Pointwise recursion in `M` at `x = 0`: `(N − M) w_{M+1}(0) + n w_M(0) = (N − M) w_M(0)`. -/
+lemma W_zero_step (hM : M < N) :
+    (N - M) * W N n (M + 1) 0 + n * W N n M 0 = (N - M) * W N n M 0 := by
+  obtain ⟨K, rfl⟩ : ∃ K, N = M + 1 + K := ⟨N - M - 1, by omega⟩
+  have e1 : M + 1 + K - M = K + 1 := by omega
+  have e2 : M + 1 + K - (M + 1) = K := by omega
+  simp only [W, Nat.zero_le, ite_true, e1, e2, Nat.choose_zero_right, one_mul, Nat.sub_zero]
+  exact choose_aux K n
+
+/-- Pointwise form of Fact 2 for `x = y + 1`:
+`(N − M)[P_{M+1}(x) − P_M(x)] = (n − x + 1) P_M(x − 1) − (n − x) P_M(x)`. -/
+lemma pmf_succ_step (hM : M < N) (hy : y + 1 ≤ n) :
+    ((N : ℝ) - M) * (pmf N n (M + 1) (y + 1) - pmf N n M (y + 1))
+      = ((n : ℝ) - y) * pmf N n M y - ((n : ℝ) - (y + 1 : ℕ)) * pmf N n M (y + 1) := by
+  have hc := congrArg (Nat.cast : ℕ → ℝ) (W_succ_step (N := N) hM hy)
+  push_cast [Nat.cast_sub hM.le, Nat.cast_sub hy, Nat.cast_sub (show y ≤ n by omega)] at hc
+  simp only [pmf]
+  push_cast
+  linear_combination (1 / (N.choose n : ℝ)) * hc
+
+/-- Pointwise form of Fact 2 at `x = 0`: `(N − M)[P_{M+1}(0) − P_M(0)] = − n P_M(0)`. -/
+lemma pmf_zero_step (hM : M < N) :
+    ((N : ℝ) - M) * (pmf N n (M + 1) 0 - pmf N n M 0) = -((n : ℝ) * pmf N n M 0) := by
+  have hc := congrArg (Nat.cast : ℕ → ℝ) (W_zero_step (N := N) (n := n) hM)
+  push_cast [Nat.cast_sub hM.le] at hc
+  simp only [pmf]
+  linear_combination (1 / (N.choose n : ℝ)) * hc
+
+/-- **Fact 2 (eq. (27) of Bartroff–Lorden–Wang), case `c = u + 1 ≥ 1`.** For `M < N` and
+`u ≤ d ≤ n` (so `c = u + 1 ≤ d + 1`; the interval is empty when `d = u`),
+`(N − M)[P_{M+1}([c, d]) − P_M([c, d])] = (n − c + 1) P_M(c − 1) − (n − d) P_M(d)`. -/
+theorem prob_succ_sub (hM : M < N) (hud : u ≤ d) (hd : d ≤ n) :
+    ((N : ℝ) - M) * (prob N n (M + 1) (Icc (u + 1) d) - prob N n M (Icc (u + 1) d))
+      = ((n : ℝ) - u) * pmf N n M u - ((n : ℝ) - d) * pmf N n M d := by
+  induction d, hud using Nat.le_induction with
+  | base => simp [prob]
+  | succ k hk ih =>
+    have e : ∀ A, prob N n A (Icc (u + 1) (k + 1))
+        = prob N n A (Icc (u + 1) k) + pmf N n A (k + 1) :=
+      fun A => prob_Icc_right (by omega)
+    have pt := pmf_succ_step (N := N) hM hd
+    rw [e, e]
+    linear_combination ih (by omega) + pt
+
+/-- **Fact 2 (eq. (27)), case `c = 0`** (where `P_M(c − 1) = P_M(−1) = 0`): for `M < N` and
+`d ≤ n`, `(N − M)[P_{M+1}([0, d]) − P_M([0, d])] = − (n − d) P_M(d)`. -/
+theorem prob_succ_sub_zero (hM : M < N) (hd : d ≤ n) :
+    ((N : ℝ) - M) * (prob N n (M + 1) (Icc 0 d) - prob N n M (Icc 0 d))
+      = -(((n : ℝ) - d) * pmf N n M d) := by
+  have e : ∀ A, prob N n A (Icc 0 d) = pmf N n A 0 + prob N n A (Icc (0 + 1) d) :=
+    fun A => prob_Icc_left (Nat.zero_le d)
+  have h1 := prob_succ_sub (N := N) (n := n) (u := 0) hM (Nat.zero_le d) hd
+  have h0 := pmf_zero_step (N := N) (n := n) hM
+  rw [e, e]
+  push_cast at h1
+  linear_combination h1 + h0
+
+end HypergeomShift
+
+
+===== LEAN: HypergeomShift/Main.lean =====
+
+/-
+The Bartroff–Lorden–Wang one-point shift conjecture: the proof.
+
+Follows NOTE.md, Section 3: Fact 3 (exchange; Lemma B.4 of the paper), Fact 4 (Lemma B.5 of the
+paper), the Key Lemma, Theorem 1 (a) and (b), and Corollary 2 (the conjecture).
+-/
+import HypergeomShift.Basic
+
+namespace HypergeomShift
+
+open Finset
+
+variable {N n M M' M'' x y u v d a b a' b' : ℕ} {α : ℝ} {S : Finset ℕ}
+
+/-! ## Fact 3 (exchange; Lemma B.4 of Bartroff–Lorden–Wang) -/
+
+/-- **Fact 3.** If `S` is `P_M`-maximizing, `x ∈ S` and `y ∈ [n] \ S`, then `P_M(x) ≥ P_M(y)`.
+(`P_M(x) > 0` is part of the definition of maximizing.) -/
+theorem exchange (hS : IsMaximizing N n M S) (hx : x ∈ S) (hy : y ≤ n) (hyS : y ∉ S) :
+    pmf N n M y ≤ pmf N n M x := by
+  obtain ⟨hsub, -, hmax⟩ := hS
+  have hye : y ∉ S.erase x := fun h => hyS (mem_of_mem_erase h)
+  have hT := hmax (insert y (S.erase x))
+    (by
+      intro z hz
+      rcases mem_insert.1 hz with rfl | hz
+      · exact mem_range.2 (by omega)
+      · exact hsub (mem_of_mem_erase hz))
+    (by
+      rw [card_insert_of_notMem hye, card_erase_of_mem hx]
+      have := card_pos.mpr ⟨x, hx⟩
+      omega)
+  have h1 : prob N n M (insert y (S.erase x)) = pmf N n M y + prob N n M (S.erase x) := by
+    unfold prob; exact sum_insert hye
+  have h2 : prob N n M (S.erase x) + pmf N n M x = prob N n M S := by
+    unfold prob; exact sum_erase_add _ _ hx
+  linarith
+
+/-! ## Fact 4 (Lemma B.5 of Bartroff–Lorden–Wang) -/
+
+/-- **Fact 4 (Lemma B.5).** Let `M' < M ≤ N`, let `[a', b']` be a nonempty `P_{M'}`-maximizing
+interval and `[a, b]` a nonempty `P_M`-maximizing interval. If `a < a'` then `b ≥ b'`. -/
+theorem lemma_B5 (hM : M' < M) (hMN : M ≤ N)
+    (h' : IsMaximizing N n M' (Icc a' b')) (h : IsMaximizing N n M (Icc a b))
+    (hab' : a' ≤ b') (hab : a ≤ b) (haa : a < a') : b' ≤ b := by
+  by_contra hb
+  push Not at hb
+  have ha_mem : a ∈ Icc a b := mem_Icc.2 ⟨le_rfl, hab⟩
+  have hb_mem : b' ∈ Icc a' b' := mem_Icc.2 ⟨hab', le_rfl⟩
+  have ha_n : a ≤ n := Nat.lt_succ_iff.1 (mem_range.1 (h.1 ha_mem))
+  have hb_n : b' ≤ n := Nat.lt_succ_iff.1 (mem_range.1 (h'.1 hb_mem))
+  have e1 : pmf N n M b' ≤ pmf N n M a :=
+    exchange h ha_mem hb_n (by simp only [mem_Icc]; omega)
+  have e2 : pmf N n M' a ≤ pmf N n M' b' :=
+    exchange h' hb_mem ha_n (by simp only [mem_Icc]; omega)
+  have p1 : 0 < pmf N n M a := h.2.1 a ha_mem
+  have p2 : 0 < pmf N n M' b' := h'.2.1 b' hb_mem
+  have tp := pmf_tp2_strict (n := n) (x₁ := a) (x₂ := b') hM hMN (by omega) (mul_pos p2 p1)
+  have le : pmf N n M' a * pmf N n M b' ≤ pmf N n M' b' * pmf N n M a :=
+    mul_le_mul e2 e1 pmf_nonneg p2.le
+  linarith
+
+/-! ## The Key Lemma -/
+
+/-- One step of the monotonicity in `M` of `P_M([u + 1, d])`. -/
+lemma mono_step (hM : M'' < M) (hMN : M ≤ N) (hud : u ≤ d) (hd : d ≤ n)
+    (hu : 0 < pmf N n M u) (h : d = n ∨ pmf N n M d ≤ pmf N n M u) :
+    prob N n M'' (Icc (u + 1) d) ≤ prob N n (M'' + 1) (Icc (u + 1) d) := by
+  have id := prob_succ_sub (N := N) (n := n) (M := M'') (u := u) (d := d) (by omega) hud hd
+  have hNM : (0 : ℝ) < (N : ℝ) - M'' := by
+    have : (M'' : ℝ) < N := by exact_mod_cast (by omega : M'' < N)
+    linarith
+  have hnd : (0 : ℝ) ≤ (n : ℝ) - d := by
+    have : (d : ℝ) ≤ n := by exact_mod_cast hd
+    linarith
+  have hdu : (0 : ℝ) ≤ (d : ℝ) - u := by
+    have : (u : ℝ) ≤ d := by exact_mod_cast hud
+    linarith
+  have pu : 0 ≤ pmf N n M'' u := pmf_nonneg
+  have rhs : 0 ≤ ((n : ℝ) - u) * pmf N n M'' u - ((n : ℝ) - d) * pmf N n M'' d := by
+    rcases h with hdn | h
+    · have h0 : (n : ℝ) - d = 0 := by rw [hdn]; simp
+      have : 0 ≤ ((d : ℝ) - u) * pmf N n M'' u := mul_nonneg hdu pu
+      rw [h0, zero_mul, sub_zero]
+      have e : (n : ℝ) = d := by rw [hdn]
+      rwa [e]
+    · have hle : pmf N n M'' d ≤ pmf N n M'' u := by
+        rcases hud.eq_or_lt with rfl | hlt
+        · exact le_rfl
+        · have tp := pmf_tp2 (n := n) (x₁ := u) (x₂ := d) hM hMN hlt
+          have h2 : pmf N n M'' u * pmf N n M d ≤ pmf N n M'' u * pmf N n M u :=
+            mul_le_mul_of_nonneg_left h pu
+          exact le_of_mul_le_mul_right (tp.trans h2) hu
+      nlinarith [mul_nonneg hnd (sub_nonneg.2 hle), mul_nonneg hdu pu]
+  rw [← id] at rhs
+  by_contra hneg
+  push Not at hneg
+  nlinarith [mul_pos hNM (sub_pos.2 hneg)]
+
+/-- `M ↦ P_M([u + 1, d])` is nondecreasing up to `M`, when `P_M(u) > 0` and either `d = n` or
+`P_M(d) ≤ P_M(u)`. -/
+lemma mono (hM : M' ≤ M) (hMN : M ≤ N) (hud : u ≤ d) (hd : d ≤ n)
+    (hu : 0 < pmf N n M u) (h : d = n ∨ pmf N n M d ≤ pmf N n M u) :
+    prob N n M' (Icc (u + 1) d) ≤ prob N n M (Icc (u + 1) d) := by
+  have key : ∀ k, M' + k ≤ M →
+      prob N n M' (Icc (u + 1) d) ≤ prob N n (M' + k) (Icc (u + 1) d) := by
+    intro k
+    induction k with
+    | zero => intro _; exact le_rfl
+    | succ k ih =>
+      intro hk
+      exact (ih (by omega)).trans
+        (mono_step (M'' := M' + k) (by omega) hMN hud hd hu h)
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hM
+  exact key k le_rfl
+
+/-- **Key Lemma.** Let `M' < M ≤ N` and `u ≤ v ≤ n` with `P_M(u) > 0` and
+`P_M(u) ≥ P_M(v + 1)`. Then `P_M([u, v]) ≥ P_{M'}([u + 1, v + 1])`. -/
+theorem key_lemma (hM : M' < M) (hMN : M ≤ N) (huv : u ≤ v) (hv : v ≤ n)
+    (hu : 0 < pmf N n M u) (h : pmf N n M (v + 1) ≤ pmf N n M u) :
+    prob N n M' (Icc (u + 1) (v + 1)) ≤ prob N n M (Icc u v) := by
+  have right : ∀ A, prob N n A (Icc (u + 1) (v + 1))
+      = prob N n A (Icc (u + 1) v) + pmf N n A (v + 1) :=
+    fun A => prob_Icc_right (by omega)
+  have left : prob N n M (Icc u v) = pmf N n M u + prob N n M (Icc (u + 1) v) :=
+    prob_Icc_left huv
+  rcases Nat.lt_or_ge v n with hvn | hvn
+  · have m := mono (N := N) (n := n) (u := u) (d := v + 1) hM.le hMN (by omega) hvn hu (Or.inr h)
+    rw [right M] at m
+    linarith
+  · have hv' : v = n := le_antisymm hv hvn
+    have z : pmf N n M' (v + 1) = 0 := pmf_eq_zero_of_gt (by omega)
+    have m := mono (N := N) (n := n) (u := u) (d := v) hM.le hMN huv hv hu (Or.inl hv')
+    rw [right M', z]
+    linarith
+
+/-! ## Theorem 1 -/
+
+/-- A set of probability at least `1 − α > 0` is nonempty; for an interval, `a ≤ b`. -/
+lemma Icc_nonempty_of_level (hα : α < 1) (h : 1 - α ≤ prob N n M (Icc a b)) : a ≤ b := by
+  by_contra hab
+  rw [Finset.Icc_eq_empty (by omega)] at h
+  simp [prob] at h
+  linarith
+
+/-- **Theorem 1(a).** Let `α < 1` and `M' < M ≤ N`. If `[a', b']` is a level-`α`,
+`P_{M'}`-maximizing interval for `M'` and `[a, b]` is an `α` max optimal interval for `M`, then
+`a ≥ a' − 1`. -/
+theorem main_a (hα : α < 1) (hM : M' < M) (hMN : M ≤ N)
+    (hlev : IsLevel N n α M' (Icc a' b')) (hmax : IsMaximizing N n M' (Icc a' b'))
+    (hopt : IsAlphaMaxOptimal N n α M (Icc a b)) : a' ≤ a + 1 := by
+  obtain ⟨⟨hsub, hge, hmin⟩, hmaxM⟩ := hopt
+  have hab : a ≤ b := Icc_nonempty_of_level hα hge
+  have hab' : a' ≤ b' := Icc_nonempty_of_level hα hlev.2
+  by_contra hc
+  push Not at hc
+  have hb : b' ≤ b := lemma_B5 hM hMN hmax hmaxM hab' hab (by omega)
+  have hbn : b ≤ n := Nat.lt_succ_iff.1 (mem_range.1 (hsub (mem_Icc.2 ⟨hab, le_rfl⟩)))
+  have hu_mem : a + 1 ∈ Icc a b := mem_Icc.2 ⟨by omega, by omega⟩
+  have hu : 0 < pmf N n M (a + 1) := hmaxM.2.1 _ hu_mem
+  have hv : pmf N n M (b + 1) ≤ pmf N n M (a + 1) := by
+    rcases Nat.lt_or_ge b n with hlt | hge'
+    · exact exchange hmaxM hu_mem (by omega) (by simp)
+    · rw [pmf_eq_zero_of_gt (by omega)]; exact hu.le
+  have k := key_lemma (N := N) (n := n) (u := a + 1) (v := b) hM hMN (by omega) hbn hu hv
+  have s : prob N n M' (Icc a' b') ≤ prob N n M' (Icc (a + 1 + 1) (b + 1)) :=
+    sum_le_sum_of_subset_of_nonneg (Icc_subset_Icc (by omega) (by omega))
+      (fun _ _ _ => pmf_nonneg)
+  have c := hmin (Icc (a + 1) b) ((Icc_subset_Icc (by omega) le_rfl).trans hsub)
+    (by simp only [Nat.card_Icc]; omega)
+  linarith [hlev.2]
+
+/-! ### Reflection `x ↦ n − x`, `M ↦ N − M` -/
+
+/-- The reflected set `n − S = {n − s : s ∈ S}`. -/
+def reflect (n : ℕ) (S : Finset ℕ) : Finset ℕ := S.image fun x => n - x
+
+lemma W_reflect (hM : M ≤ N) (hx : x ≤ n) : W N n (N - M) (n - x) = W N n M x := by
+  simp only [W, hx, Nat.sub_le, ite_true, Nat.sub_sub_self hM, Nat.sub_sub_self hx]
+  exact Nat.mul_comm _ _
+
+lemma pmf_reflect (hM : M ≤ N) (hx : x ≤ n) : pmf N n (N - M) (n - x) = pmf N n M x := by
+  simp only [pmf, W_reflect hM hx]
+
+lemma reflect_subset : reflect n S ⊆ range (n + 1) := by
+  intro z hz
+  obtain ⟨x, -, rfl⟩ := mem_image.1 hz
+  exact mem_range.2 (by omega)
+
+lemma reflect_injOn (hS : S ⊆ range (n + 1)) : Set.InjOn (fun x => n - x) (S : Set ℕ) := by
+  intro x hx y hy hxy
+  have hx' := mem_range.1 (hS (mem_coe.1 hx))
+  have hy' := mem_range.1 (hS (mem_coe.1 hy))
+  simp only at hxy
+  omega
+
+lemma card_reflect (hS : S ⊆ range (n + 1)) : (reflect n S).card = S.card :=
+  card_image_of_injOn (reflect_injOn hS)
+
+lemma reflect_reflect (hS : S ⊆ range (n + 1)) : reflect n (reflect n S) = S := by
+  ext z
+  simp only [reflect, mem_image]
+  constructor
+  · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩
+    have := mem_range.1 (hS hx)
+    rwa [Nat.sub_sub_self (by omega)]
+  · intro hz
+    have := mem_range.1 (hS hz)
+    exact ⟨n - z, ⟨z, hz, rfl⟩, Nat.sub_sub_self (by omega)⟩
+
+/-- `P_{N−M}(n − S) = P_M(S)` for `S ⊆ [n]`. -/
+lemma prob_reflect (hM : M ≤ N) (hS : S ⊆ range (n + 1)) :
+    prob N n (N - M) (reflect n S) = prob N n M S := by
+  unfold prob reflect
+  rw [sum_image (reflect_injOn hS)]
+  refine sum_congr rfl fun x hx => ?_
+  exact pmf_reflect hM (Nat.lt_succ_iff.1 (mem_range.1 (hS hx)))
+
+/-- `P_{N−M}(T) = P_M(n − T)` for `T ⊆ [n]`. -/
+lemma prob_reflect' (hM : M ≤ N) {T : Finset ℕ} (hT : T ⊆ range (n + 1)) :
+    prob N n (N - M) T = prob N n M (reflect n T) := by
+  have := prob_reflect (N := N) (n := n) hM (S := reflect n T) reflect_subset
+  rwa [reflect_reflect hT] at this
+
+lemma reflect_Icc (hab : a ≤ b) (hb : b ≤ n) : reflect n (Icc a b) = Icc (n - b) (n - a) := by
+  ext z
+  simp only [reflect, mem_image, mem_Icc]
+  constructor
+  · rintro ⟨x, ⟨h1, h2⟩, rfl⟩
+    omega
+  · rintro ⟨h1, h2⟩
+    exact ⟨n - z, ⟨by omega, by omega⟩, by omega⟩
+
+lemma IsLevel.reflect (hM : M ≤ N) (h : IsLevel N n α M S) :
+    IsLevel N n α (N - M) (reflect n S) :=
+  ⟨reflect_subset, by rw [prob_reflect hM h.1]; exact h.2⟩
+
+lemma IsAlphaOptimal.reflect (hM : M ≤ N) (h : IsAlphaOptimal N n α M S) :
+    IsAlphaOptimal N n α (N - M) (reflect n S) := by
+  obtain ⟨hsub, hge, hmin⟩ := h
+  refine ⟨reflect_subset, by rw [prob_reflect hM hsub]; exact hge, fun T hT hcard => ?_⟩
+  rw [prob_reflect' hM hT]
+  exact hmin _ reflect_subset (by rw [card_reflect hT]; rwa [card_reflect hsub] at hcard)
+
+lemma IsMaximizing.reflect (hM : M ≤ N) (h : IsMaximizing N n M S) :
+    IsMaximizing N n (N - M) (reflect n S) := by
+  obtain ⟨hsub, hpos, hmax⟩ := h
+  refine ⟨reflect_subset, fun z hz => ?_, fun T hT hcard => ?_⟩
+  · obtain ⟨x, hx, rfl⟩ := mem_image.1 hz
+    rw [pmf_reflect hM (Nat.lt_succ_iff.1 (mem_range.1 (hsub hx)))]
+    exact hpos x hx
+  · rw [prob_reflect' hM hT, prob_reflect hM hsub]
+    exact hmax _ reflect_subset (by rw [card_reflect hT, hcard, card_reflect hsub])
+
+/-- **Theorem 1(b).** Let `α < 1` and `M' < M ≤ N`. If `[a', b']` is an `α` max optimal interval
+for `M'` and `[a, b]` is a level-`α`, `P_M`-maximizing interval for `M`, then `b' ≤ b + 1`. -/
+theorem main_b (hα : α < 1) (hM : M' < M) (hMN : M ≤ N)
+    (hopt : IsAlphaMaxOptimal N n α M' (Icc a' b'))
+    (hlev : IsLevel N n α M (Icc a b)) (hmax : IsMaximizing N n M (Icc a b)) : b' ≤ b + 1 := by
+  have hM'N : M' ≤ N := by omega
+  have hab : a ≤ b := Icc_nonempty_of_level hα hlev.2
+  have hab' : a' ≤ b' := Icc_nonempty_of_level hα hopt.1.2.1
+  have hbn : b ≤ n := Nat.lt_succ_iff.1 (mem_range.1 (hlev.1 (mem_Icc.2 ⟨hab, le_rfl⟩)))
+  have hbn' : b' ≤ n := Nat.lt_succ_iff.1 (mem_range.1 (hopt.1.1 (mem_Icc.2 ⟨hab', le_rfl⟩)))
+  have r1 := hlev.reflect hMN
+  have r2 := hmax.reflect hMN
+  have r3 : IsAlphaMaxOptimal N n α (N - M') (reflect n (Icc a' b')) :=
+    ⟨hopt.1.reflect hM'N, hopt.2.reflect hM'N⟩
+  rw [reflect_Icc hab hbn] at r1 r2
+  rw [reflect_Icc hab' hbn'] at r3
+  have key := main_a (N := N) (n := n) hα (by omega : N - M < N - M') (Nat.sub_le N M') r1 r2 r3
+  omega
+
+/-- **Theorem 1**, as stated in NOTE.md. Let `N ≥ 1`, `1 ≤ n ≤ N`, `α ∈ (0, 1)` and
+`0 ≤ M' < M ≤ N`.
+
+(a) If `[a', b']` is a level-`α`, `P_{M'}`-maximizing interval for `M'`, and `[a, b]` is an `α` max
+optimal interval for `M`, then `a ≥ a' − 1`.
+
+(b) If `[a', b']` is an `α` max optimal interval for `M'`, and `[a, b]` is a level-`α`,
+`P_M`-maximizing interval for `M`, then `b' ≤ b + 1`.
+
+(The hypotheses `N ≥ 1`, `1 ≤ n ≤ N` and `α > 0` are those of the paper; the proof does not use
+them, see `main_a` and `main_b`.) -/
+theorem one_point_shift (_hN : 1 ≤ N) (_hn : 1 ≤ n) (_hnN : n ≤ N) (_hα0 : 0 < α) (hα1 : α < 1)
+    (hM : M' < M) (hMN : M ≤ N) :
+    (IsLevel N n α M' (Icc a' b') → IsMaximizing N n M' (Icc a' b') →
+        IsAlphaMaxOptimal N n α M (Icc a b) → a' ≤ a + 1) ∧
+    (IsAlphaMaxOptimal N n α M' (Icc a' b') → IsLevel N n α M (Icc a b) →
+        IsMaximizing N n M (Icc a b) → b' ≤ b + 1) :=
+  ⟨fun h1 h2 h3 => main_a hα1 hM hMN h1 h2 h3, fun h1 h2 h3 => main_b hα1 hM hMN h1 h2 h3⟩
+
+/-! ## Corollary 2: the conjecture -/
+
+lemma IsAlphaMaxOptimal.isLevel (h : IsAlphaMaxOptimal N n α M S) : IsLevel N n α M S :=
+  ⟨h.1.1, h.1.2.1⟩
+
+/-- Pairwise form of the conjecture: in an `α` max optimal collection `{[a_M, b_M] : M ∈ 𝓜}`,
+`a_{M'} ≤ a_M + 1` and `b_{M'} ≤ b_M + 1` whenever `M' ≤ M`. -/
+theorem endpoints_pairwise (hα : α < 1) {𝓜 : Finset ℕ} (h𝓜 : ∀ M ∈ 𝓜, M ≤ N) {a b : ℕ → ℕ}
+    (hopt : ∀ M ∈ 𝓜, IsAlphaMaxOptimal N n α M (Icc (a M) (b M)))
+    {M' M : ℕ} (hM' : M' ∈ 𝓜) (hM : M ∈ 𝓜) (hle : M' ≤ M) :
+    a M' ≤ a M + 1 ∧ b M' ≤ b M + 1 := by
+  rcases hle.eq_or_lt with rfl | hlt
+  · exact ⟨Nat.le_succ _, Nat.le_succ _⟩
+  · exact ⟨main_a hα hlt (h𝓜 M hM) (hopt M' hM').isLevel (hopt M' hM').2 (hopt M hM),
+      main_b hα hlt (h𝓜 M hM) (hopt M' hM') (hopt M hM).isLevel (hopt M hM).2⟩
+
+/-- `ā_M = max {a_{M'} : M' ∈ 𝓜, M' ≤ M}` (eq. (3) of the paper), for `M ∈ 𝓜`. -/
+def aBar (𝓜 : Finset ℕ) (a : ℕ → ℕ) (M : ℕ) (hM : M ∈ 𝓜) : ℕ :=
+  (𝓜.filter (· ≤ M)).sup' ⟨M, mem_filter.2 ⟨hM, le_rfl⟩⟩ a
+
+/-- `b̲_M = min {b_{M'} : M' ∈ 𝓜, M' ≥ M}` (eq. (3) of the paper), for `M ∈ 𝓜`. -/
+def bLow (𝓜 : Finset ℕ) (b : ℕ → ℕ) (M : ℕ) (hM : M ∈ 𝓜) : ℕ :=
+  (𝓜.filter (M ≤ ·)).inf' ⟨M, mem_filter.2 ⟨hM, le_rfl⟩⟩ b
+
+/-- **Corollary 2 (the conjecture of Bartroff, Lorden and Wang).** For every `α < 1`, every finite
+set `𝓜 ⊆ [N]` (in particular every set of consecutive integers) and every `α` max optimal
+collection `{[a_M, b_M] : M ∈ 𝓜}`, the shifts `ā_M − a_M` and `b_M − b̲_M` of their Theorem 3.1
+are `0` or `1`:
+
+`a_M ≤ ā_M ≤ a_M + 1` and `b̲_M ≤ b_M ≤ b̲_M + 1` for all `M ∈ 𝓜`. -/
+theorem shifts_le_one (hα : α < 1) (𝓜 : Finset ℕ) (h𝓜 : ∀ M ∈ 𝓜, M ≤ N) (a b : ℕ → ℕ)
+    (hopt : ∀ M ∈ 𝓜, IsAlphaMaxOptimal N n α M (Icc (a M) (b M))) (M : ℕ) (hM : M ∈ 𝓜) :
+    (a M ≤ aBar 𝓜 a M hM ∧ aBar 𝓜 a M hM ≤ a M + 1) ∧
+    (bLow 𝓜 b M hM ≤ b M ∧ b M ≤ bLow 𝓜 b M hM + 1) := by
+  have hmemA : M ∈ 𝓜.filter (· ≤ M) := mem_filter.2 ⟨hM, le_rfl⟩
+  have hmemB : M ∈ 𝓜.filter (M ≤ ·) := mem_filter.2 ⟨hM, le_rfl⟩
+  refine ⟨⟨le_sup' a hmemA, ?_⟩, ⟨inf'_le b hmemB, ?_⟩⟩
+  · refine sup'_le _ _ fun M' hM' => ?_
+    obtain ⟨h1, h2⟩ := mem_filter.1 hM'
+    exact (endpoints_pairwise hα h𝓜 hopt h1 hM h2).1
+  · obtain ⟨M'', hM'', heq⟩ := exists_mem_eq_inf' ⟨M, hmemB⟩ b
+    obtain ⟨h1, h2⟩ := mem_filter.1 hM''
+    unfold bLow
+    rw [heq]
+    exact (endpoints_pairwise hα h𝓜 hopt hM h1 h2).2
+
+/-- **Corollary 2 in the paper's setting**: `N ≥ 1`, `1 ≤ n ≤ N`, `α ∈ (0, 1)`, `𝓜 = {lo, …, hi}`
+a set of consecutive integers in `[N]`. The two shifts of Theorem 3.1, `ā_M − a_M` and
+`b_M − b̲_M`, are at most `1` (and are nonnegative: `a_M ≤ ā_M`, `b̲_M ≤ b_M`). -/
+theorem conjecture (_hN : 1 ≤ N) (_hn : 1 ≤ n) (_hnN : n ≤ N) (_hα0 : 0 < α) (hα1 : α < 1)
+    (lo hi : ℕ) (hhi : hi ≤ N) (a b : ℕ → ℕ)
+    (hopt : ∀ M ∈ Icc lo hi, IsAlphaMaxOptimal N n α M (Icc (a M) (b M)))
+    (M : ℕ) (hM : M ∈ Icc lo hi) :
+    a M ≤ aBar (Icc lo hi) a M hM ∧ aBar (Icc lo hi) a M hM - a M ≤ 1 ∧
+    bLow (Icc lo hi) b M hM ≤ b M ∧ b M - bLow (Icc lo hi) b M hM ≤ 1 := by
+  have h := shifts_le_one (N := N) (n := n) hα1 (Icc lo hi)
+    (fun M hM => (mem_Icc.1 hM).2.trans hhi) a b hopt M hM
+  obtain ⟨⟨h1, h2⟩, h3, h4⟩ := h
+  exact ⟨h1, by omega, h3, by omega⟩
+
+end HypergeomShift
+
+
+===== OUTPUT OF `#print axioms` (Check.lean) =====
+
+gate: busy=9/14 waited=1s freeGB=13 at 2026-11-30T16:47:52Z
+'HypergeomShift.prob_univ' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HypergeomShift.pmf_pos_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HypergeomShift.pmf_tp2' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HypergeomShift.pmf_tp2_strict' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HypergeomShift.prob_succ_sub' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HypergeomShift.prob_succ_sub_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HypergeomShift.exchange' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HypergeomShift.lemma_B5' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HypergeomShift.key_lemma' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HypergeomShift.main_a' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HypergeomShift.main_b' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HypergeomShift.one_point_shift' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HypergeomShift.shifts_le_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'HypergeomShift.conjecture' depends on axioms: [propext, Classical.choice, Quot.sound]
+

@@ -57,7 +57,14 @@ interval at M.
 - It was read, in fresh contexts and without our reasoning, by two machine referees (GPT-6.2 Astra and
   Gemini 4 Neon). Both returned CORRECT; their reports and the exact prompt are in `referees/`. Their small wording
   corrections are incorporated.
-- **No human referee has read it yet.** It is not formalized in a proof assistant.
+- The main theorem and corollary are formalized in Lean 4 (sorry-free; standard axioms): Lean v4.36.0 with
+  Mathlib, in [`lean/`](lean/). Every ingredient (the hypergeometric probability mass function, total positivity,
+  the one-step difference formula, the authors' Lemma B.5, the Key Lemma) is proved there, none is assumed;
+  `#print axioms` reports only `propext`, `Classical.choice` and `Quot.sound` (`lean/axioms.txt`). Two machine
+  referees checked that the Lean statements say what the note and the paper say (`referees/`). Not formalized: the
+  authors' Theorem 3.1 itself, their Algorithm 1, and the N = 22 example. See `NOTE.md`, Section 6, and
+  `lean/README.md`.
+- **No human referee has read it yet.**
 
 ## 4. Computer check (independent of the proof)
 

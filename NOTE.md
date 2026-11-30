@@ -173,6 +173,26 @@ Algorithm 1 in 163 entries of the 10,944 tables: 127 exact ties that rounding re
 are α max optimal) and 36 cases where the exact interval has probability exactly 1 − α and the rounded sum falls
 just below it, so that one more point is taken (for example N = 5, n = 2, α = 0.1, M = 2, where P_2([0, 1]) = 9/10).
 
+## 6. Formalization in Lean 4
+
+The main theorem and corollary are formalized in Lean 4 (sorry-free; standard axioms): Lean v4.36.0 with Mathlib
+(commit fc4f59e), in `lean/`. Every ingredient is proved there from Mathlib, none is assumed: the hypergeometric
+probability mass function (with the lemmas that it sums to 1 and has the support stated in Section 1), the
+definitions of Section 1, Fact 1 with its strict part, Fact 2 (eq. (27) of Bartroff–Lorden–Wang) for c ≥ 1 and for
+c = 0, Fact 3, Fact 4 (their Lemma B.5), the Key Lemma, Theorem 1(a) and (b) (`one_point_shift`) and Corollary 2
+(`conjecture`, `shifts_le_one`). `#print axioms` reports only `propext`, `Classical.choice` and `Quot.sound`
+(`lean/axioms.txt`); `lean/README.md` maps each statement of this note to its Lean name.
+
+The formalization follows Section 3 step by step and found no gap in it. It does show that some hypotheses are not
+used: Theorem 1 needs only α < 1 and M ≤ N (the conditions N ≥ 1, 1 ≤ n ≤ N and α > 0 play no role), and
+Corollary 2 holds for every finite index set 𝓜 ⊆ [N], consecutive or not.
+
+Not formalized: Theorem 3.1 of Bartroff–Lorden–Wang itself (that the shifted intervals are α optimal with
+nondecreasing endpoints), their Algorithm 1 and Lemmas 4.1 and B.3, and the example N = 22, n = 4 of Section 2.
+
+Whether the Lean definitions and statements say what this note and the paper say was checked, in fresh contexts,
+by GPT-6.2 Astra and Gemini 4 Neon; both answered that they do (`referees/`).
+
 ## References
 
 - J. Bartroff, G. Lorden, L. Wang. Optimal and fast confidence intervals for hypergeometric successes.
