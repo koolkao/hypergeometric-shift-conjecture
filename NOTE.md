@@ -152,7 +152,8 @@ Part (a) applied to this pair gives n − b' ≥ (n − b) − 1, that is, b' �
 
 ## 5. Computer check (independent of the proof)
 
-Exact integer arithmetic (the masses w_M(x) share the denominator C(N, n)). Every α ∈ (0, 1) is covered, because the
+Exact integer arithmetic (the probabilities P_M(x) share the denominator C(N, n), so only the integers w_M(x) are
+needed). Every α ∈ (0, 1) is covered, because the
 intervals depend on α only through the position of (1 − α)·C(N, n) among the finitely many partial sums that occur;
 between two consecutive such values ("a cell") nothing changes.
 
