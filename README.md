@@ -12,7 +12,8 @@ adds the short argument that settles the question they left open.
 Full statement and proof: [`NOTE.md`](NOTE.md).
 
 Zenodo: concept DOI [10.5281/zenodo.24688375](https://doi.org/10.5281/zenodo.24688375) (all versions); v1.0.0 is
-[10.5281/zenodo.24688376](https://doi.org/10.5281/zenodo.24688376).
+[10.5281/zenodo.24688376](https://doi.org/10.5281/zenodo.24688376); v1.1.0 (adds the Lean 4 formalization) is
+[10.5281/zenodo.24691218](https://doi.org/10.5281/zenodo.24691218).
 
 ## 1. The conjecture
 
